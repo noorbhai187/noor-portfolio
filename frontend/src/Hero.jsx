@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import Pipeline from './Pipeline.jsx'
 import Contributions from './Contributions.jsx'
 
 const COUNT = 314
-const VIDEO_SCREENS = 5.5 // scroll length of the video, in viewport heights
-const PIN_SCREENS = 1.1 // extra scroll with the last frame pinned while the diagram draws
+const END = 0.35 // scroll plays only the opening of the video: up to coding at the desk (frame 111)
+const N = Math.round(END * (COUNT - 1)) + 1 // frames actually used
 const INSET = 0.007 // some frames carry a thin black bar top and bottom; crop it
 const FADE_MS = 200 // cross-fade when the theme's frame set swaps in
 const INTRO = 0.07 // scroll progress over which the avatar box grows into the full-screen video
-// Same frames, timing and names in both sets. `paper`: last frames' background (fills around
-// the shrunken frame on phones). `bg`: page/first-frame background, around the avatar box.
+// Same frames, timing and names in both sets. `bg`: the frames' background, also filled
+// around the avatar box and around the shrunken frame on phones.
 const THEMES = {
-  light: { dir: '', paper: '#F1F0EB', bg: '#FBFBF6', ring: 'rgba(29,29,27,0.16)' },
-  dark: { dir: '/dark', paper: '#151718', bg: '#141517', ring: 'rgba(233,230,221,0.2)' },
+  light: { dir: '', bg: '#FBFBF6', ring: 'rgba(29,29,27,0.16)' },
+  dark: { dir: '/dark', bg: '#141517', ring: 'rgba(233,230,221,0.2)' },
 }
 // Where to centre the crop (fraction of frame width) over scroll progress p, measured from
 // his t-shirt in every frame: walks left to the desk, sits (framed a bit left to keep the
@@ -41,6 +40,82 @@ const ease = (t) => t * t * (3 - 2 * t)
 const frameUrl = (theme, set, i) => `${THEMES[theme].dir}/frames-${set}/f_${String(i + 1).padStart(4, '0')}.webp`
 const themeNow = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
 
+// Loading screen styled as an editor window. The counter follows real work: fonts plus the
+// hero's opening frames (counted by the hero's own loader below, so nothing downloads twice),
+// eased so it climbs smoothly and never flashes past in under MIN_MS. Then it slides up like a
+// curtain onto the hero. Click skips; CAP_MS means a slow network never traps the page.
+const WARM = 20 // hero frames 0..19 load first (see loadAll), enough to start scrolling
+const MIN_MS = 1400
+const CAP_MS = 8000
+const BAR = 20 // characters in the text progress bar
+const PRE_MSGS = ['booting up…', 'fetching frames…', 'warming up the canvas…', 'compiling a smile…', 'ready ✓']
+let warmed = 0 // incremented by the hero's frame loader
+
+function Preloader() {
+  const [state, setState] = useState('play') // play → out → gone
+  const pct = useRef(null), bar = useRef(null), msg = useRef(null)
+  const out = () => setState((s) => (s === 'play' ? 'out' : s))
+
+  useEffect(() => {
+    // The curtain lifts onto the top of the hero, so don't restore an old scroll position.
+    history.scrollRestoration = 'manual'
+    if (!location.hash) scrollTo(0, 0)
+  }, [])
+
+  useEffect(() => {
+    if (state !== 'out') return
+    const t = setTimeout(() => setState('gone'), 800) // the CSS slide is 0.7s
+    return () => clearTimeout(t)
+  }, [state])
+
+  useEffect(() => {
+    if (state === 'gone') return
+    const html = document.documentElement
+    html.style.overflow = 'hidden'
+    return () => { html.style.overflow = '' }
+  }, [state])
+
+  useEffect(() => {
+    if (state !== 'play') return
+    let fonts = false, shown = 0, raf = 0, done = 0
+    document.fonts.ready.then(() => { fonts = true })
+    const start = performance.now()
+    const tick = (now) => {
+      const target = (fonts ? 0.1 : 0) + 0.9 * Math.min(1, warmed / WARM)
+      const elapsed = now - start
+      shown = Math.min(shown + (target - shown) * 0.12 + 0.002, target, elapsed / MIN_MS)
+      if (elapsed > CAP_MS) shown = 1
+      const n = Math.floor(shown * 100 + 0.001)
+      const k = Math.round(shown * BAR)
+      pct.current.textContent = `${n}%`
+      bar.current.textContent = '█'.repeat(k) + '░'.repeat(BAR - k)
+      msg.current.textContent = n >= 100 ? PRE_MSGS[4] : PRE_MSGS[Math.min(3, Math.floor(shown * 4))]
+      if (n >= 100) {
+        done ||= now
+        if (now - done > 250) return out() // hold "ready ✓" for a beat
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [state])
+
+  if (state === 'gone') return null
+  return (
+    <div className={`preloader${state === 'out' ? ' out' : ''}`} onClick={out} role="status" aria-label="Loading">
+      <div className="pl-win" aria-hidden="true">
+        <div className="pl-bar"><span className="dots"><i /><i /><i /></span><span>~/noor/portfolio</span></div>
+        <div className="pl-body">
+          <p className="pl-name">noor<span className="cur">▋</span></p>
+          <p className="pl-cmd"><span className="pl-acc">$</span> npm run portfolio</p>
+          <p className="pl-prog"><span ref={bar} className="pl-acc">{'░'.repeat(BAR)}</span> <span ref={pct} className="pl-pct">0%</span></p>
+          <p className="pl-msg">// <span ref={msg}>{PRE_MSGS[0]}</span></p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Hero() {
   const root = useRef(null)
   const sticky = useRef(null)
@@ -53,7 +128,7 @@ export default function Hero() {
     const cv = canvas.current
     const ctx = cv.getContext('2d')
     const set = innerWidth * devicePixelRatio >= 1600 ? 1920 : 1280
-    const store = { light: { frames: new Array(COUNT) }, dark: { frames: new Array(COUNT) } }
+    const store = { light: { frames: new Array(N) }, dark: { frames: new Array(N) } }
     let theme = themeNow()
     let alive = true
     let gen = 0 // bumps on theme switch so the old set stops loading
@@ -68,7 +143,7 @@ export default function Hero() {
       const s = store[t]
       if (!s.still) {
         s.still = tag(new Image(), t)
-        s.still.src = `${THEMES[t].dir}/${reduced ? 'final' : 'poster'}.jpg`
+        s.still.src = `${THEMES[t].dir}/poster.jpg`
         s.still.decode().then(() => { lastKey = ''; kick() }, () => {})
       }
       return s.still
@@ -80,22 +155,22 @@ export default function Hero() {
       if (store[t].frames[i]) return res(true)
       const img = tag(new Image(), t)
       img.src = frameUrl(t, set, i)
-      img.decode().then(() => { store[t].frames[i] = img; res(true); kick() }, () => res(false))
+      img.decode().then(() => { store[t].frames[i] = img; if (i < WARM) warmed++; res(true); kick() }, () => { if (i < WARM) warmed++; res(false) })
     })
 
     async function loadAll(t, from) {
       const g = ++gen
       const order = [], seen = new Set()
-      const push = (i) => { if (i >= 0 && i < COUNT && !seen.has(i)) { seen.add(i); order.push(i) } }
+      const push = (i) => { if (i >= 0 && i < N && !seen.has(i)) { seen.add(i); order.push(i) } }
       push(from)
       for (let k = 1; k < 20; k++) { push(from + k); push(from - k) }
-      for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < COUNT; i += step) push(i)
+      for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < N; i += step) push(i)
       let next = 0
       const worker = async () => { while (alive && g === gen && next < order.length) await load(t, order[next++]) }
       await Promise.all(Array.from({ length: 6 }, worker))
     }
 
-    function nearest(frames, i, reach = COUNT) {
+    function nearest(frames, i, reach = N) {
       for (let k = 0; k < reach; k++) {
         if (frames[i - k]) return frames[i - k]
         if (frames[i + k]) return frames[i + k]
@@ -108,7 +183,7 @@ export default function Hero() {
       if (reduced) return stillFor(theme)
       const other = theme === 'dark' ? 'light' : 'dark'
       const near = (reach) => nearest(store[theme].frames, idx, reach) || nearest(store[other].frames, idx, reach)
-      return near(4) || near(COUNT) || (stillFor(theme).naturalWidth ? stillFor(theme) : store[other].still)
+      return near(4) || near(N) || (stillFor(theme).naturalWidth ? stillFor(theme) : store[other].still)
     }
 
     function onTheme() {
@@ -139,18 +214,10 @@ export default function Hero() {
       else tick(performance.now())
     }
 
-    // Cover the viewport around a horizontal focus point. On narrow screens, during the
-    // pinned diagram section, shrink the frame toward the top so the diagram fits below.
-    function place(fx, t) {
-      const s = Math.max(W / 16, H / 9)
-      let w = 16 * s, h = 9 * s
-      let x = clamp(W / 2 - fx * w, W - w, 0), y = (H - h) / 2
-      if (t > 0) {
-        const h2 = H * 0.44, w2 = (h2 * 16) / 9
-        const x2 = W / 2 - 0.5 * w2, y2 = H * 0.14
-        x += (x2 - x) * t; y += (y2 - y) * t; w += (w2 - w) * t; h += (h2 - h) * t
-      }
-      return { x, y, w, h }
+    // Cover the viewport around a horizontal focus point.
+    function place(fx) {
+      const s = Math.max(W / 16, H / 9), w = 16 * s, h = 9 * s
+      return { x: clamp(W / 2 - fx * w, W - w, 0), y: (H - h) / 2, w, h }
     }
 
     // Opening state: the video sits in a small rounded box (top right on desktop, top centre
@@ -169,22 +236,6 @@ export default function Hero() {
       return { edge, clip: { x, y, w: S, h: S }, img: { x: x + S / 2 - 0.7 * fw, y: y - 0.005 * fh, w: fw, h: fh } }
     }
 
-    // Blend the shrunken frame's edges into the fill so no seam shows: one gradient,
-    // paper at both ends and clear between, covers two opposite edges in a single fill.
-    function feather(r, paper) {
-      const b = Math.min(48, r.h / 6)
-      const band = (x0, y0, x1, y1, len) => {
-        const g = ctx.createLinearGradient(x0, y0, x1, y1)
-        g.addColorStop(0, paper)
-        g.addColorStop(b / len, paper + '00')
-        g.addColorStop(1 - b / len, paper + '00')
-        g.addColorStop(1, paper)
-        return g
-      }
-      if (r.y > 0) { ctx.fillStyle = band(0, r.y, 0, r.y + r.h, r.h); ctx.fillRect(0, r.y, W, r.h) }
-      if (r.x > 0) { ctx.fillStyle = band(r.x, 0, r.x + r.w, 0, r.w); ctx.fillRect(r.x, 0, r.w, H) }
-    }
-
     function tick(now) {
       raf = 0
       const dt = last ? Math.min(now - last, 64) : 16
@@ -192,13 +243,10 @@ export default function Hero() {
       cur = cur == null ? target : cur + (target - cur) * (1 - Math.exp(-dt / 90))
       if (Math.abs(target - cur) < 0.5) cur = target
 
-      const vLen = (total * VIDEO_SCREENS) / (VIDEO_SCREENS + PIN_SCREENS)
-      const p = reduced ? 1 : clamp(cur / vLen)
-      const d = reduced ? 1 : clamp((cur - vLen) / (total - vLen))
-      const fx = focusAt(p)
-      let r = place(fx, narrow ? ease(clamp(d / 0.35)) : 0)
+      const p = reduced ? 0 : clamp(cur / total) * END // fraction of the full video
+      let r = place(focusAt(p))
       // Box starts growing as the intro text starts fading (p 0.02), so they never overlap.
-      const t0 = reduced ? 1 : ease(clamp((p - 0.02) / INTRO))
+      const t0 = ease(clamp((p - 0.02) / INTRO))
       const a = avatar()
       let clip = null
       if (t0 < 1) {
@@ -210,12 +258,10 @@ export default function Hero() {
       el.style.setProperty('--edge', `${a.edge.toFixed(1)}px`)
 
       el.style.setProperty('--p', p.toFixed(4))
-      el.style.setProperty('--d', d.toFixed(4))
       el.style.setProperty('--fx', `${r.x.toFixed(1)}px`)
       el.style.setProperty('--fy', `${r.y.toFixed(1)}px`)
       el.style.setProperty('--fw', `${r.w.toFixed(1)}px`)
       el.style.setProperty('--fh', `${r.h.toFixed(1)}px`)
-      el.dataset.night = p > 0.61 && p < 0.92 ? '1' : '0'
 
       idx = Math.round(p * (COUNT - 1))
       const img = pick()
@@ -229,7 +275,6 @@ export default function Hero() {
         const key = `${img.src}|${k}|${r.x}|${r.y}|${r.w}|${W}|${H}|${t0}`
         if (key !== lastKey) {
           lastKey = key
-          const paper = THEMES[img.theme || theme].paper
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
           ctx.imageSmoothingQuality = 'high'
           const T = THEMES[img.theme || theme]
@@ -240,7 +285,7 @@ export default function Hero() {
             ctx.beginPath()
             ctx.roundRect(clip.x, clip.y, clip.w, clip.h, 22 * (1 - t0))
             ctx.clip()
-          } else if (r.w < W || r.h < H || r.x > 0 || r.y > 0) { ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H) }
+          }
           const paint = (m, [w, h2]) => ctx.drawImage(m, 0, h2 * INSET, w, h2 * (1 - 2 * INSET), r.x, r.y, r.w, r.h)
           if (k < 1) { paint(fade.from, dims(fade.from)); ctx.globalAlpha = k }
           paint(img, [iw, ih])
@@ -254,7 +299,7 @@ export default function Hero() {
             ctx.roundRect(clip.x + 0.75, clip.y + 0.75, clip.w - 1.5, clip.h - 1.5, 22 * (1 - t0))
             ctx.stroke()
             ctx.globalAlpha = 1
-          } else if (r.x > 0 || r.y > 0) feather(r, paper)
+          }
         }
         if (k < 1) fading = true
         else fade = null
@@ -289,6 +334,8 @@ export default function Hero() {
   }, [reduced])
 
   return (
+    <>
+    {!reduced && <Preloader />}
     <header id="top" ref={root} className={`hero${reduced ? ' reduced' : ''}`}>
       <div ref={sticky} className="hero-sticky">
         <canvas ref={canvas} className="hero-canvas" aria-hidden="true" />
@@ -300,26 +347,13 @@ export default function Hero() {
           <div className="line intro" style={{ '--a': -1, '--b': 0.045 }}>
             <h1 className="name">hi, i'm Noor<span className="cur">▋</span></h1>
             <p className="lede">Software developer. I build production websites and intelligent systems, and I'm getting into data engineering.</p>
-            <p className="status"><i aria-hidden="true" />Available · open to internships and freelance web projects</p>
+            <p className="status">Available · open to internships and freelance web projects</p>
             <Contributions />
           </div>
 
-          <p className="line story" style={{ '--a': 0.28, '--b': 0.42 }}>
+          <p className="line story" style={{ '--a': 0.15, '--b': 99 }}>
             Pipelines, queries, and the long quiet stretch where it finally runs clean.
           </p>
-          <p className="line story" style={{ '--a': 0.42, '--b': 0.56 }}>
-            Building systems, breaking bugs, and occasionally working for a Diet Coke.
-          </p>
-          <p className="line story night" style={{ '--a': 0.67, '--b': 0.9 }}>
-            The screen is the only light left on.
-          </p>
-
-          <div className="line outro" style={{ '--a': 0.97, '--b': 99 }}>
-            <p className="name">Shaik Noor Aien<span className="cur">▋</span></p>
-            <p className="role"><span className="cmt">// </span>Software Developer | Aspiring Data Engineer</p>
-          </div>
-
-          <Pipeline still={reduced} />
 
           <div className="scroll-hint" aria-hidden="true">
             <span>scroll</span>
@@ -329,5 +363,6 @@ export default function Hero() {
         <div className="hero-fade" />
       </div>
     </header>
+    </>
   )
 }

@@ -14,7 +14,6 @@
   --hero-ink: #e9e6dd;
   --hero-dim: #9a978f;
   --hero-acc: #5fb3ad;
-  --hero-final: url('/dark/final.jpg');
   --story-border: #34363b;
   --status-fg: #7fcf94;
 }
@@ -30,16 +29,13 @@
   --hero-ink: #1d1d1b;
   --hero-dim: #6f6a5c;
   --hero-acc: #1c5a64;
-  --hero-final: url('/final.jpg');
   --story-border: #2a2720;
   --status-fg: #2c6e3f;
 }
 :root {
   --term: #0e0d0b;
   --term-fg: #d8d3c5;
-  --navy: #193148;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --hand: 'Kalam', 'Comic Sans MS', cursive;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --bar: 40px;
 }
@@ -111,13 +107,55 @@ a { color: inherit; text-decoration: none; }
   .tabs { -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); }
 }
 
+/* ---------- preloader ---------- */
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  transition: transform 0.7s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.preloader.out { transform: translateY(-100%); }
+.pl-win {
+  width: min(440px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.pl-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+.pl-bar .dots i { width: 10px; height: 10px; }
+.pl-body { padding: 22px 22px 24px; font-size: 13px; }
+.pl-body p { margin: 0; }
+.pl-body .pl-name { margin-bottom: 18px; font-size: clamp(2.2rem, 9vw, 3rem); font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+.pl-cmd { color: var(--dim); }
+.pl-acc { color: var(--acc); }
+.pl-body .pl-prog { margin: 10px 0 6px; white-space: nowrap; letter-spacing: -0.02em; }
+.pl-pct { display: inline-block; min-width: 4ch; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pl-msg { color: var(--dim); }
+@media (max-width: 380px) { .pl-body { font-size: 11.5px; } }
+
 /* ---------- hero ---------- */
 
 .hero {
   --p: 0;
-  --d: 0;
   position: relative;
-  height: 760svh; /* 100 sticky + 550 video + 110 pinned diagram */
+  height: 250svh; /* 100 sticky + 150 video */
   background: var(--hero-bg);
 }
 .hero.reduced { height: calc(100svh - var(--bar)); }
@@ -136,7 +174,6 @@ a { color: inherit; text-decoration: none; }
   display: block;
   background: var(--hero-bg);
 }
-.hero.reduced .hero-canvas { background-image: var(--hero-final); }
 
 .overlay {
   position: absolute;
@@ -169,16 +206,10 @@ a { color: inherit; text-decoration: none; }
   animation: blink 1.1s steps(1) infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }
-.role, .lede, .story { text-wrap: balance; }
-.role {
-  margin: 0.9em 0 0;
-  font-size: clamp(0.85rem, 1.1vw, 1rem);
-  font-weight: 500;
-}
+.lede, .story { text-wrap: balance; }
 
-/* Name blocks live in the empty paper left of the character (frame x < 0.42),
-   and the name scales down to fit that space (~10.5 mono glyphs wide incl. cursor). */
-.intro, .outro {
+/* Text blocks live in the empty paper left of the character (frame x < 0.42). */
+.intro {
   --tl: clamp(16px, 5vw, 72px);
   --tw: calc(var(--fx) + var(--fw) * 0.42 - var(--tl));
   left: var(--tl);
@@ -186,7 +217,6 @@ a { color: inherit; text-decoration: none; }
   translate: 0 -50%;
   width: var(--tw);
 }
-.outro .name { font-size: min(4.4rem, calc(var(--tw) / 10.5)); }
 /* Intro text fills the space left of the avatar box (--bx = box's left edge, from JS).
    "hi, i'm Noor" + cursor is ~8 mono glyphs wide at this letter-spacing. */
 .intro {
@@ -214,7 +244,6 @@ a { color: inherit; text-decoration: none; }
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   margin: 1.6em 0 0;
   padding: 8px 16px;
   border: 1px solid color-mix(in srgb, #3f9b5b 45%, transparent);
@@ -224,19 +253,6 @@ a { color: inherit; text-decoration: none; }
   font-size: clamp(0.72rem, 0.85vw, 0.82rem);
   font-weight: 500;
 }
-.status i {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: #3f9b5b;
-  box-shadow: 0 0 0 0 #3f9b5b;
-  animation: ping 2s ease-out infinite;
-}
-@keyframes ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, #3f9b5b 60%, transparent); }
-  100% { box-shadow: 0 0 0 8px transparent; }
-}
 
 /* Meteors: thin diagonal streaks falling down-left, dot at the head. */
 .meteors {
@@ -245,12 +261,8 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
   pointer-events: none;
   color: var(--hero-ink);
-  opacity: max(
-    clamp(0, (0.06 - var(--p)) / 0.03, 1),
-    clamp(0, min((var(--p) - 0.62) / 0.03, (0.92 - var(--p)) / 0.03), 1)
-  );
+  opacity: clamp(0, (0.06 - var(--p)) / 0.03, 1);
 }
-.hero[data-night='1'] .meteors { color: #e9e6dd; }
 .meteors span {
   position: absolute;
   width: 90px;
@@ -291,7 +303,6 @@ a { color: inherit; text-decoration: none; }
   font: 400 clamp(0.85rem, 1.1vw, 1.02rem) / 1.65 var(--mono);
 }
 .story::before { content: '$ '; color: #5fb3ad; }
-.story.night { background: color-mix(in srgb, var(--navy) 55%, var(--term)); border-color: #2c4560; }
 
 .scroll-hint {
   position: absolute;
@@ -318,49 +329,17 @@ a { color: inherit; text-decoration: none; }
   100% { transform: scaleY(1); opacity: 0; }
 }
 
-/* Pipeline sits right of the character, in frame coordinates (--fx/--fw from JS). */
-.pipeline {
-  position: absolute;
-  left: calc(var(--fx) + var(--fw) * 0.645);
-  top: 50%;
-  translate: 0 -46%;
-  width: min(calc(var(--fw) * 0.31), calc(100% - var(--fx) - var(--fw) * 0.645 - 16px));
-  height: auto;
-  overflow: visible;
-}
-.ink {
-  fill: none;
-  stroke: var(--hero-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: calc(1 - clamp(0, (var(--d) - var(--s)) / var(--l), 1));
-}
-.ink.thin { stroke-width: 2.4; }
-.box-label {
-  font: 700 26px var(--hand);
-  text-anchor: middle;
-  fill: var(--hero-ink);
-  opacity: clamp(0, (var(--d) - var(--s)) / 0.05, 1);
-}
-.pulses {
-  fill: var(--hero-acc);
-  opacity: clamp(0, (var(--d) - 0.8) / 0.08, 1);
-}
-
 /* Hand-off from the paper hero into the page below. */
 .hero-fade {
   position: absolute;
   inset: auto 0 0;
   height: 22vh;
   background: linear-gradient(to bottom, transparent, var(--bg));
-  opacity: clamp(0, (var(--d) - 0.85) / 0.15, 1);
+  opacity: clamp(0, (var(--p) - 0.3) / 0.05, 1); /* over the last of the video */
   pointer-events: none;
 }
-.hero.reduced .hero-fade { opacity: 1; }
 
-/* ---------- narrow / portrait: text on cards, diagram under the character ---------- */
+/* ---------- narrow / portrait: text on cards ---------- */
 
 @media (max-aspect-ratio: 6/5) {
   .intro, .story {
@@ -384,29 +363,6 @@ a { color: inherit; text-decoration: none; }
   .intro .contrib { --cell: clamp(5px, 1.2vw, 9px); margin-top: 1.2em; }
   .lede { font-size: clamp(0.88rem, 2.2vw, 1.1rem); }
   .status { margin-top: 1em; font-size: clamp(0.72rem, 1.8vw, 0.88rem); padding: 6px 12px; }
-  .role { font-size: 0.8rem; }
-
-  .outro {
-    --o: clamp(0, (var(--d) - 0.08) / 0.12, 1);
-    top: max(8px, 1.5svh);
-    left: 16px;
-    right: 16px;
-    translate: none;
-    width: auto;
-    max-width: none;
-    text-align: center;
-  }
-  .outro .name { font-size: clamp(1.6rem, 7.4vw, 2.6rem); }
-  .outro .role { margin-top: 0.4em; }
-
-  .pipeline {
-    left: 50%;
-    top: auto;
-    bottom: max(20px, 4svh);
-    translate: -50% 0;
-    /* fit the space under the shrunken frame (~42% of the height); viewBox is 420×360 */
-    width: min(calc(100% - 32px), 440px, calc((42svh - 40px) * 7 / 6));
-  }
 }
 
 /* ---------- page ---------- */
@@ -664,7 +620,7 @@ main section#projects { max-width: 1040px; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .line { transform: none; }
-  .scroll-hint i, .cur, .status i { animation: none; }
+  .scroll-hint i, .cur { animation: none; }
   .meteors { display: none; }
 }
 
