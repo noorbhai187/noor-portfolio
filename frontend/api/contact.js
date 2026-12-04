@@ -4,8 +4,8 @@ import { neon } from '@neondatabase/serverless'
 // Env (Vercel → Settings → Environment Variables): DATABASE_URL (set by the Neon integration),
 // RESEND_API_KEY, optional CONTACT_FROM (needs a verified Resend domain).
 
-// Lowercase: Resend's free tier only delivers to the account address, compared case-sensitively.
-const TO = '23211a3249@bvrit.ac.in'
+// The Resend account's own address: its free tier (onboarding@resend.dev sender) delivers only there.
+const TO = 'shaikaien@gmail.com'
 const FROM = process.env.CONTACT_FROM || 'Portfolio <onboarding@resend.dev>'
 
 const sql = neon(process.env.DATABASE_URL)
