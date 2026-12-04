@@ -105,6 +105,30 @@ const PROJECTS = [
     tags: ['HTML', 'JavaScript', 'Supabase'],
     website: 'https://noorbhai187.github.io/medifind/',
     source: 'https://github.com/noorbhai187/medifind',
+    details: {
+      lead: 'A medicine finder built on one idea: an honest no beats a hopeful yes. Search for a medicine, see which pharmacy counter near you has it, who last checked the shelf and when, and hold it for an hour.',
+      stats: [['35', 'checks run against the live database'], ['218', 'shelf lines, each with a recorded who and when'], ['6', 'tables, all behind row-level security'], ['0', 'frameworks, build steps or npm packages']],
+      sections: [
+        { h: 'The problem', p: ['Nobody is hurt because a medicine does not exist. They are hurt by finding out it is out of stock only after six shops in the heat, twenty minutes on hold, or a second trip to the same counter. Research kept pointing to the same thing: people do not want an optimistic yes, they want a no they can trust, before they put their shoes on.'] },
+        { h: 'What it does', list: [
+          'Search by brand name or salt. Results are sorted by who has it, then nearest, then most recently checked.',
+          'Every count shows who confirmed it and how long ago; anything older than four hours is shown in a warning colour.',
+          'Hold a medicine for an hour and get a collection code. Prescription medicines wait for a pharmacist to check the script first.',
+          'A separate counter console lets pharmacists update stock, verify prescriptions, hand over holds and stop carrying a line.',
+        ] },
+        { h: 'How it is built', p: [
+          'Plain HTML, CSS and vanilla JavaScript in one folder, with no framework and no build step. The backend is Postgres on Supabase, reached over REST with fetch. Every endpoint is a Postgres function, so the business rules live next to the data.',
+          'Security is enforced in the database, not the page, because anyone can edit a public page in dev tools. Row-level security is on for all six tables, there is no write policy on stock at all (the only way to change a count is a function that checks you work at that counter), and a hold can only be looked up by its code.',
+        ] },
+        { h: 'Design decisions', list: [
+          'No "in stock" yes/no column anywhere. confirmed_at and confirmed_by are required, so it is impossible to record a number without recording who looked at the shelf and when.',
+          'Units on the shelf and units on hold are separate columns; available is generated from them. Placing a hold never pretends the box left the shop, so an expired hold returns its stock with no cleanup job.',
+          'Zero units and no row are different answers: "we carry it and are out today" versus "we do not stock this".',
+        ] },
+        { h: 'What I learned', p: ['Postgres grants EXECUTE on every new function to PUBLIC by default, so granting the counter functions to signed-in users only did nothing. Supabase\'s database linter caught it; I revoked from PUBLIC and re-granted deliberately.'] },
+      ],
+      stack: [['Frontend', 'HTML, CSS, vanilla JavaScript'], ['Backend', 'Supabase Postgres, Postgres functions over REST'], ['Security', 'Supabase Auth, row-level security'], ['Hosting', 'GitHub Pages']],
+    },
   },
   {
     title: 'LineSight',
@@ -114,6 +138,23 @@ const PROJECTS = [
     tags: ['Python', 'scikit-learn', 'NumPy', 'SciPy'],
     website: 'https://noorbhai187.github.io/linesight/',
     source: 'https://github.com/noorbhai187/linesight',
+    details: {
+      lead: 'A visual inspection and defect root-cause assistant, built for NeuraX Hackathon 3.0 (AI in Industry & Automation). Not another image classifier: it ties each defective unit to the process condition that produced it, and to what that costs per hour.',
+      stats: [['99.71%', 'accept / reject accuracy (AUC 0.9995)'], ['0.00%', 'false accepts on held-out data'], ['99.04%', 'defect family, over five classes'], ['0', 'GPUs, servers or pretrained weights']],
+      sections: [
+        { h: 'The problem', p: ['Spotting a bad unit is only half the job. A factory needs to know which process condition caused it and what it is costing, otherwise the same defect keeps coming back.'] },
+        { h: 'How it works', list: [
+          'Gaussian background subtraction removes the expected image and leaves a residual.',
+          'Twelve physical measurements are taken from that residual.',
+          'A Mahalanobis distance against a model of normal units only decides whether the unit is anomalous.',
+          'A calibrated random forest then names the defect family.',
+        ], after: 'Anomaly first, classification second: that order is what lets it say "I don\'t know" instead of guessing. On defect types it never saw in training it catches 79.3% by distance, against 48.9% by classifier confidence.' },
+        { h: 'Root cause and the line', p: ['It traces defects back to process drivers: on test data it recovered 3 of 4 injected causes at rank 1 (mean rank 1.25 out of 29 candidates). It also spots the real bottleneck, for example one cell at 86.7% while all four presses sit idle at 43.5%.'] },
+        { h: 'Runs entirely in the browser', p: ['The live page is one self-contained HTML file that carries the reported model itself, checked against Python fixtures so the page cannot quote one accuracy and run a different model. You can drop in your own unit image or production CSV and it analyses it offline, with no server anywhere.'] },
+        { h: 'Honest limits', p: ['Rotation and brightness changes have no effect on accuracy, but sensor noise drops it by 0.19, and that is reported rather than buried. It is simulation based and advisory only: no live camera, PLC or machine control.'] },
+      ],
+      stack: [['Modelling', 'Python, NumPy, SciPy, scikit-learn'], ['Methods', 'Background subtraction, Mahalanobis distance, calibrated random forest'], ['App', 'One self-contained HTML file, runs offline'], ['Hosting', 'GitHub Pages']],
+    },
   },
   {
     title: 'Traffic Signal RL',
@@ -122,6 +163,22 @@ const PROJECTS = [
     text: 'Multi-agent reinforcement learning for adaptive traffic signals. Each intersection in a 2×2 SUMO grid is a PPO agent that tunes its signal timing to vehicle density to reduce congestion.',
     tags: ['Python', 'SUMO', 'Ray RLlib', 'PyTorch'],
     source: 'https://github.com/noorbhai187/Traffic_Reinforcement_Model',
+    details: {
+      lead: 'Adaptive traffic signals with multi-agent reinforcement learning. Every intersection in a simulated 2×2 city grid is its own agent, trained with PPO to decide when to change its light based on the traffic it actually sees.',
+      stats: [['4', 'traffic-light agents, one shared policy'], ['5 s', 'of simulated traffic per decision'], ['100', 'PPO training iterations'], ['10–20 min', 'to train on a laptop']],
+      sections: [
+        { h: 'The problem', p: ['Fixed-time signals give green to empty roads and starve busy ones. A signal that reacts to queues, and to what its neighbours are doing, can cut waiting time without building a single new lane.'] },
+        { h: 'The environment', list: [
+          'SUMO simulates a 2×2 grid with 300 m blocks and 200–400 vehicles per run, controlled live through TraCI.',
+          'Each agent sees its queue per incoming lane, downstream occupancy, total waiting time, average speed, its current phase and its neighbours\' queues.',
+          'Its action is simple: keep the current phase or switch. Safety rules are enforced in code: 15 s minimum green, 60 s maximum, 3 s yellow and 1 s all-red.',
+          'The reward is negative waiting time, plus penalties for queue length, unnecessary switching and spillback into the next junction.',
+        ] },
+        { h: 'Training', p: ['A Gymnasium-compatible multi-agent environment feeds Ray RLlib\'s PPO with a PyTorch backend. All four agents share one policy, and a centralised critic gives each one the global picture during training. Curriculum learning and reward smoothing keep training stable; checkpoints are saved every 10 iterations.'] },
+        { h: 'Evaluation', p: ['An evaluation script runs the trained agents against fixed-time signals over five episodes and plots the comparison, and a small web dashboard shows the results. In the example run in the README, average waiting time drops from 54.2 s to 38.1 s.'] },
+      ],
+      stack: [['Simulation', 'SUMO, TraCI, sumolib'], ['Learning', 'Ray RLlib (PPO), Gymnasium, PyTorch'], ['Analysis', 'NumPy, pandas, matplotlib'], ['Language', 'Python']],
+    },
   },
   {
     title: 'WAMS 2026',
@@ -130,6 +187,18 @@ const PROJECTS = [
     text: 'Designed and built the official conference website, wams2026.com: responsive UI, event listings and navigation, plus deployment, SEO and performance work.',
     tags: ['HTML', 'CSS', 'JavaScript'],
     website: 'https://wams2026.com',
+    details: {
+      lead: 'The official website for IEEE WAMS 2026, designed and built by me and live at wams2026.com. I also volunteered at the conference and won its Best Student Volunteer award with a ₹10,000 prize.',
+      sections: [
+        { h: 'What I built', list: [
+          'A responsive site that works from phones to wide screens.',
+          'Event listings and clear navigation, so attendees and authors find the schedule and details quickly.',
+          'Deployment, plus SEO and performance work so it loads fast and shows up in search.',
+        ] },
+        { h: 'How it is built', p: ['Hand-written HTML, CSS and JavaScript with no framework, which keeps the site light and easy for the organising team to update.'] },
+      ],
+      stack: [['Frontend', 'HTML, CSS, JavaScript'], ['Work', 'Design, build, deployment, SEO, performance']],
+    },
   },
   {
     title: 'UTSAV 2025',
@@ -137,6 +206,17 @@ const PROJECTS = [
     cover: 'technical fest website',
     text: 'Official technical fest website for BVRIT, with event registration modules and a mobile-responsive design.',
     tags: ['HTML', 'CSS', 'JavaScript'],
+    details: {
+      lead: 'The official website for UTSAV 2025, the technical fest at BVRIT, built as the fest\'s web developer.',
+      sections: [
+        { h: 'What I built', list: [
+          'Event registration modules, so students can sign up for events from the site.',
+          'A mobile-responsive design, since most visitors arrive on their phones.',
+        ] },
+        { h: 'How it is built', p: ['Hand-written HTML, CSS and JavaScript with no framework.'] },
+      ],
+      stack: [['Frontend', 'HTML, CSS, JavaScript']],
+    },
   },
 ]
 
@@ -256,7 +336,76 @@ function ContactForm() {
   )
 }
 
+// Full-screen project page. A native <dialog> gives focus trapping, Esc to close and
+// inert page content for free.
+function ProjectDialog({ project, onClose }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!project) return
+    d.showModal()
+    d.scrollTop = 0
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.documentElement.style.overflow = ''
+      if (d.open) d.close()
+    }
+  }, [project])
+
+  const p = project
+  const x = p?.details
+  return (
+    <dialog ref={ref} className="pd" onClose={onClose} aria-labelledby="pd-title">
+      {p && (
+        <>
+          <div className="pd-bar">
+            <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+            <span className="pd-path">~/projects/{p.title.toLowerCase().replace(/\W+/g, '-')}.md</span>
+            <button className="pd-close" onClick={() => ref.current.close()} aria-label="Close">esc ✕</button>
+          </div>
+          <article className="pd-body">
+            {p.image
+              ? <img className="pd-shot" src={p.image} alt={`${p.title} screenshot`} width="960" height="540" />
+              : <div className="pd-shot cover" aria-hidden="true"><b>{p.title}</b><span>// {p.cover}</span></div>}
+            <p className="label">project</p>
+            <h2 id="pd-title">{p.title}</h2>
+            <p className="pd-date">{p.date}</p>
+            <p className="pd-lead">{x.lead}</p>
+            <ul className="chips">{p.tags.map((t) => <li key={t}>{t}</li>)}</ul>
+            {(p.website || p.source) && (
+              <div className="project-links">
+                {p.website && <a className="pbtn" href={p.website} target="_blank" rel="noreferrer">{GLOBE}Website</a>}
+                {p.source && <a className="pbtn" href={p.source} target="_blank" rel="noreferrer">{GITHUB}Source</a>}
+              </div>
+            )}
+            {x.stats && (
+              <dl className="pd-stats">
+                {x.stats.map(([v, k]) => <div key={k}><dt>{v}</dt><dd>{k}</dd></div>)}
+              </dl>
+            )}
+            {x.sections.map((sec) => (
+              <div key={sec.h} className="pd-sec">
+                <h3><span className="cmt">## </span>{sec.h}</h3>
+                {sec.p?.map((t) => <p key={t}>{t}</p>)}
+                {sec.list && <ul>{sec.list.map((t) => <li key={t}>{t}</li>)}</ul>}
+                {sec.after && <p>{sec.after}</p>}
+              </div>
+            ))}
+            <div className="pd-sec">
+              <h3><span className="cmt">## </span>Stack</h3>
+              <table className="pd-stack">
+                <tbody>{x.stack.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </article>
+        </>
+      )}
+    </dialog>
+  )
+}
+
 export default function App() {
+  const [open, setOpen] = useState(null)
   return (
     <>
       <TopBar />
@@ -286,7 +435,8 @@ export default function App() {
           <p className="sub"><span className="cmt">// </span>From hackathon builds to production websites. Here are a few favourites.</p>
           <div className="projects">
             {PROJECTS.map((p) => (
-              <article key={p.title} className="project">
+              // Whole card opens the details page; its own links still work as links.
+              <article key={p.title} className="project" onClick={(e) => e.target.closest('a') || setOpen(p)}>
                 {p.image
                   ? <img className="shot" src={p.image} alt={`${p.title} screenshot`} loading="lazy" width="960" height="540" />
                   : <div className="shot cover" aria-hidden="true"><b>{p.title}</b><span>// {p.cover}</span></div>}
@@ -298,11 +448,13 @@ export default function App() {
                   <div className="project-links">
                     {p.website && <a className="pbtn" href={p.website} target="_blank" rel="noreferrer">{GLOBE}Website</a>}
                     {p.source && <a className="pbtn" href={p.source} target="_blank" rel="noreferrer">{GITHUB}Source</a>}
+                    <button className="pbtn ghost" type="button">Details →</button>
                   </div>
                 </div>
               </article>
             ))}
           </div>
+          <ProjectDialog project={open} onClose={() => setOpen(null)} />
         </Reveal>
 
         <Reveal id="experience">

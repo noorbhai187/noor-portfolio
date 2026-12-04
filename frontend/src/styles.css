@@ -583,6 +583,77 @@ main section#projects { max-width: 1040px; }
 .pbtn:hover { background: var(--acc); transform: translateY(-1px); }
 .pbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pbtn svg.fill { fill: currentColor; stroke: none; }
+.pbtn.ghost { border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; }
+.pbtn.ghost:hover { border-color: var(--acc); background: transparent; color: var(--acc); }
+.project { cursor: pointer; }
+
+/* full-screen project page (native <dialog>) */
+.pd {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pd[open] { animation: pd-in 0.35s var(--ease); }
+@keyframes pd-in { from { opacity: 0; transform: translateY(24px); } }
+.pd::backdrop { background: var(--bg); }
+.pd-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--bar);
+  padding: 0 clamp(16px, 4vw, 28px);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--dim);
+}
+.pd-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-close {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pd-close:hover { border-color: var(--acc); color: var(--acc); }
+.pd-body { max-width: 780px; margin: 0 auto; padding: 32px clamp(16px, 5vw, 32px) 80px; }
+.pd-shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; margin-bottom: 32px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.pd-shot.cover { display: grid; }
+.pd h2 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.8rem); letter-spacing: -0.04em; }
+.pd-date { margin: 6px 0 0; font-size: 13px; color: var(--dim); }
+.pd-lead { margin: 20px 0 16px; font-size: clamp(1rem, 1.6vw, 1.12rem); line-height: 1.65; text-wrap: pretty; }
+.pd .project-links { margin-top: 18px; padding: 0; }
+.pd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 36px 0 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--line); }
+.pd-stats div { padding: 16px; background: var(--panel); }
+.pd-stats dt { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; color: var(--acc); }
+.pd-stats dd { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
+.pd-sec { margin-top: 40px; }
+.pd-sec h3 { margin: 0 0 12px; font-size: 1.05rem; letter-spacing: -0.02em; }
+.pd-sec p, .pd-sec li { font-size: 14px; line-height: 1.75; color: color-mix(in srgb, var(--fg) 82%, var(--bg)); text-wrap: pretty; }
+.pd-sec p { margin: 0 0 12px; }
+.pd-sec ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.pd-sec li { position: relative; padding-left: 18px; margin-bottom: 8px; }
+.pd-sec li::before { content: '-'; position: absolute; left: 0; color: var(--acc); }
+.pd-stack { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.pd-stack th, .pd-stack td { padding: 10px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.pd-stack th { width: 34%; padding-right: 16px; font-weight: 500; color: var(--dim); }
 
 /* GitHub contribution graph */
 .contrib { margin: 36px 0 0; }
@@ -621,6 +692,7 @@ main section#projects { max-width: 1040px; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .line { transform: none; }
   .scroll-hint i, .cur { animation: none; }
+  .pd[open] { animation: none; }
   .meteors { display: none; }
 }
 
