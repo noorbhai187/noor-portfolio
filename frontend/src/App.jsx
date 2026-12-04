@@ -282,12 +282,9 @@ function ContactForm() {
     const data = Object.fromEntries(new FormData(form))
     setStatus({ state: 'sending', msg: '' })
     try {
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/contact`, {
+      const res = await fetch('/api/contact', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       })
       const out = await res.json().catch(() => ({}))
