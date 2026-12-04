@@ -355,7 +355,17 @@ function ProjectDialog({ project, onClose }) {
   const p = project
   const x = p?.details
   return (
-    <dialog ref={ref} className="pd" onClose={onClose} aria-labelledby="pd-title">
+    <dialog
+      ref={ref}
+      className="pd"
+      onClose={onClose}
+      aria-labelledby="pd-title"
+      onClick={(e) => {
+        // a click on the backdrop lands on the dialog itself, outside its box
+        const r = e.currentTarget.getBoundingClientRect()
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close()
+      }}
+    >
       {p && (
         <>
           <div className="pd-bar">

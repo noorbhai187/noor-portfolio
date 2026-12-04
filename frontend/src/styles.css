@@ -587,24 +587,41 @@ main section#projects { max-width: 1040px; }
 .pbtn.ghost:hover { border-color: var(--acc); background: transparent; color: var(--acc); }
 .project { cursor: pointer; }
 
-/* full-screen project page (native <dialog>) */
+/* project page: a card over the page (native <dialog>) */
 .pd {
-  width: 100%;
+  --gap: clamp(12px, 4vw, 40px);
+  width: min(960px, 100% - 2 * var(--gap));
   max-width: none;
-  height: 100dvh;
+  height: calc(100dvh - 2 * var(--gap));
   max-height: none;
-  margin: 0;
+  margin: auto;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--bg);
   color: var(--fg);
   font: inherit;
   overflow-y: auto;
   overscroll-behavior: contain;
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.45);
 }
-.pd[open] { animation: pd-in 0.35s var(--ease); }
-@keyframes pd-in { from { opacity: 0; transform: translateY(24px); } }
-.pd::backdrop { background: var(--bg); }
+.pd[open] { animation: pd-in 0.45s var(--ease); }
+@keyframes pd-in { from { opacity: 0; transform: translateY(40px) scale(0.92); } }
+.pd::backdrop {
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  backdrop-filter: blur(3px);
+}
+.pd[open]::backdrop { animation: pd-fade 0.45s var(--ease); }
+/* dark: lift the card off the page with a lighter surface, edge and darker veil */
+:root[data-theme='dark'] .pd {
+  background: var(--panel);
+  border-color: var(--story-border);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.03), 0 30px 90px -10px rgb(0 0 0 / 0.8);
+}
+:root[data-theme='dark'] .pd-bar { background: var(--panel); }
+:root[data-theme='dark'] .pd-stats div { background: var(--bg); }
+:root[data-theme='dark'] .pd::backdrop { background: rgb(8 8 10 / 0.6); }
+@keyframes pd-fade { from { opacity: 0; } }
 .pd-bar {
   position: sticky;
   top: 0;
@@ -692,7 +709,7 @@ main section#projects { max-width: 1040px; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .line { transform: none; }
   .scroll-hint i, .cur { animation: none; }
-  .pd[open] { animation: none; }
+  .pd[open], .pd[open]::backdrop { animation: none; }
   .meteors { display: none; }
 }
 
