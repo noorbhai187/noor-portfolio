@@ -340,6 +340,7 @@ function ContactForm() {
 // inert page content for free.
 function ProjectDialog({ project, onClose }) {
   const ref = useRef(null)
+  const [full, setFull] = useState(false)
   useEffect(() => {
     const d = ref.current
     if (!project) return
@@ -357,11 +358,12 @@ function ProjectDialog({ project, onClose }) {
   return (
     <dialog
       ref={ref}
-      className="pd"
-      onClose={onClose}
+      className={full ? 'pd full' : 'pd'}
+      onClose={() => { setFull(false); onClose() }}
       aria-labelledby="pd-title"
       onClick={(e) => {
         // a click on the backdrop lands on the dialog itself, outside its box
+        if (e.target !== e.currentTarget) return
         const r = e.currentTarget.getBoundingClientRect()
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close()
       }}
@@ -369,7 +371,11 @@ function ProjectDialog({ project, onClose }) {
       {p && (
         <>
           <div className="pd-bar">
-            <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+            <span className="dots pd-dots">
+              <button type="button" aria-label="Close" onClick={() => ref.current.close()} />
+              <button type="button" aria-label="Minimise" onClick={() => ref.current.close()} />
+              <button type="button" aria-label={full ? 'Exit full screen' : 'Full screen'} onClick={() => setFull(!full)} />
+            </span>
             <span className="pd-path">~/projects/{p.title.toLowerCase().replace(/\W+/g, '-')}.md</span>
             <button className="pd-close" onClick={() => ref.current.close()} aria-label="Close">esc ✕</button>
           </div>

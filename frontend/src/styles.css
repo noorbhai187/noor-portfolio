@@ -589,8 +589,8 @@ main section#projects { max-width: 1040px; }
 
 /* project page: a card over the page (native <dialog>) */
 .pd {
-  --gap: clamp(12px, 4vw, 40px);
-  width: min(960px, 100% - 2 * var(--gap));
+  --gap: clamp(6px, 1.2vw, 14px);
+  width: calc(100% - 2 * var(--gap));
   max-width: none;
   height: calc(100dvh - 2 * var(--gap));
   max-height: none;
@@ -606,6 +606,19 @@ main section#projects { max-width: 1040px; }
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.45);
 }
 .pd[open] { animation: pd-in 0.45s var(--ease); }
+.pd { transition: width 0.3s var(--ease), height 0.3s var(--ease), border-radius 0.3s var(--ease); }
+.pd.full { --gap: 0px; border-radius: 0; border: 0; }
+/* window buttons: red close, amber minimise, teal full screen; glyphs show on hover like macOS */
+.pd-dots button { width: 12px; height: 12px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; font: 700 9px/1 system-ui, sans-serif; color: rgb(0 0 0 / 0.6); }
+.pd-dots button:nth-child(1) { background: var(--red); }
+.pd-dots button:nth-child(2) { background: var(--amber); }
+.pd-dots button:nth-child(3) { background: var(--acc); }
+.pd-dots button::after { opacity: 0; }
+.pd-dots:hover button::after, .pd-dots button:focus-visible::after { opacity: 1; }
+.pd-dots button:nth-child(1)::after { content: '×'; }
+.pd-dots button:nth-child(2)::after { content: '−'; }
+.pd-dots button:nth-child(3)::after { content: '+'; }
+.pd.full .pd-dots button:nth-child(3)::after { content: '−'; }
 @keyframes pd-in { from { opacity: 0; transform: translateY(40px) scale(0.92); } }
 .pd::backdrop {
   background: color-mix(in srgb, var(--bg) 45%, transparent);
